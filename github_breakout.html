@@ -1,0 +1,2598 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="paper">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Commit Breaker - GitHub Contribution Breakout</title>
+<style>
+  :root {
+    --bg: #F4F3EE;
+    --bg-dot: rgba(17, 19, 21, 0.055);
+    --surface: #FFFFFF;
+    --surface-subtle: #FAF9F6;
+    --border: rgba(17, 19, 21, 0.10);
+    --border-strong: rgba(17, 19, 21, 0.18);
+    --ink: #111315;
+    --ink-2: #555B65;
+    --ink-3: #8B929E;
+    --accent: #FF4D1C;
+    --accent-soft: rgba(255, 77, 28, 0.10);
+    --pill-bg: #ECEAE2;
+    --pill-hover: #E2DFD5;
+    --shadow-card: 0 1px 2px rgba(17,19,21,0.04), 0 18px 44px -16px rgba(17,19,21,0.12);
+    --shadow-modal: 0 24px 64px -12px rgba(17,19,21,0.22);
+    --l0: #ECEAE2;
+    --l1: #9BE9A8;
+    --l2: #40C463;
+    --l3: #30A14E;
+    --l4: #1B6B35;
+  }
+
+  [data-theme="obsidian"] {
+    --bg: #090C10;
+    --bg-dot: rgba(240, 246, 252, 0.045);
+    --surface: #0D1117;
+    --surface-subtle: #131922;
+    --border: rgba(240, 246, 252, 0.09);
+    --border-strong: rgba(240, 246, 252, 0.18);
+    --ink: #F0F6FC;
+    --ink-2: #8B949E;
+    --ink-3: #6E7681;
+    --accent: #FF5A2B;
+    --accent-soft: rgba(255, 90, 43, 0.14);
+    --pill-bg: #161B22;
+    --pill-hover: #21262D;
+    --shadow-card: 0 1px 2px rgba(0,0,0,0.4), 0 24px 60px -16px rgba(0,0,0,0.65);
+    --shadow-modal: 0 28px 72px -12px rgba(0,0,0,0.75);
+    --l0: #161B22;
+    --l1: #0E4429;
+    --l2: #006D32;
+    --l3: #26A641;
+    --l4: #39D353;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+    transition: background-color 0.25s ease, color 0.25s ease;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background-image: radial-gradient(var(--bg-dot) 1px, transparent 1px);
+    background-size: 20px 20px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .grain {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 50;
+    opacity: 0.032;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  .shell {
+    position: relative;
+    z-index: 1;
+    height: 100vh;
+    width: 100vw;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px 24px;
+    gap: 16px;
+  }
+
+  .topbar {
+    width: 100%;
+    max-width: 980px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+
+  body.shot-mode .topbar,
+  body.shot-mode .footer-bar {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(-6px);
+  }
+  body.shot-mode .footer-bar {
+    transform: translateY(6px);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .brand-mark {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    background: var(--ink);
+    display: grid;
+    grid-template-columns: repeat(2, 6px);
+    grid-template-rows: repeat(2, 6px);
+    gap: 2px;
+    padding: 5px;
+    flex-shrink: 0;
+  }
+
+  .brand-mark span {
+    border-radius: 1.5px;
+    background: var(--l3);
+  }
+  .brand-mark span:nth-child(2) { background: var(--l1); }
+  .brand-mark span:nth-child(3) { background: var(--l4); }
+  .brand-mark span:nth-child(4) { background: var(--accent); }
+
+  .brand-title {
+    font-size: 13px;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+  }
+
+  .brand-sub {
+    font-family: "SF Mono", "JetBrains Mono", ui-monospace, Menlo, monospace;
+    font-size: 11px;
+    color: var(--ink-3);
+    padding-left: 8px;
+    border-left: 1px solid var(--border);
+  }
+
+  .loader-form {
+    display: flex;
+    align-items: center;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 3px 4px 3px 10px;
+    gap: 6px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+    transition: border-color 0.15s ease;
+  }
+
+  .loader-form:focus-within {
+    border-color: var(--border-strong);
+  }
+
+  .loader-at {
+    font-family: "SF Mono", ui-monospace, monospace;
+    font-size: 12px;
+    color: var(--ink-3);
+  }
+
+  .loader-input {
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--ink);
+    font-family: "SF Mono", "JetBrains Mono", ui-monospace, monospace;
+    font-size: 12px;
+    width: 136px;
+  }
+
+  .loader-input::placeholder {
+    color: var(--ink-3);
+  }
+
+  .btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 5px 10px;
+    border-radius: 7px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+  }
+
+  .btn:hover {
+    background: var(--pill-bg);
+    border-color: var(--border-strong);
+  }
+
+  .btn:active {
+    transform: scale(0.97);
+  }
+
+  .btn-primary {
+    background: var(--ink);
+    color: var(--surface);
+    border-color: transparent;
+    font-weight: 550;
+  }
+
+  .btn-primary:hover {
+    background: var(--ink);
+    opacity: 0.9;
+    border-color: transparent;
+  }
+
+  .btn-accent {
+    background: var(--accent);
+    color: #FFFFFF;
+    border-color: transparent;
+    font-weight: 600;
+  }
+
+  .btn-accent:hover {
+    background: var(--accent);
+    opacity: 0.92;
+    border-color: transparent;
+  }
+
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .kbd {
+    font-family: "SF Mono", ui-monospace, monospace;
+    font-size: 10px;
+    color: var(--ink-3);
+    background: var(--pill-bg);
+    padding: 1px 4px;
+    border-radius: 4px;
+    line-height: 1.3;
+  }
+
+  .stage-card {
+    position: relative;
+    width: 100%;
+    max-width: 980px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    box-shadow: var(--shadow-card);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+  }
+
+  .card-header {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 20px 13px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface-subtle);
+  }
+
+  /* Architectural 2px year-progress hairline */
+  .progress-hairline {
+    position: absolute;
+    left: 0;
+    bottom: -1px;
+    height: 2px;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    pointer-events: none;
+  }
+
+  .profile-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .avatar-dot {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--pill-bg);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: "SF Mono", ui-monospace, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--ink);
+    overflow: hidden;
+  }
+
+  .avatar-dot img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .headline-text {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink);
+    letter-spacing: -0.01em;
+  }
+
+  .headline-text strong {
+    font-family: "SF Mono", ui-monospace, monospace;
+    font-weight: 650;
+  }
+
+  .status-pill {
+    font-family: "SF Mono", ui-monospace, monospace;
+    font-size: 10.5px;
+    color: var(--ink-2);
+    background: var(--pill-bg);
+    padding: 2px 7px;
+    border-radius: 99px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--l3);
+  }
+  .status-dot.fallback { background: var(--ink-3); }
+  .status-dot.loading { background: var(--accent); animation: pulse 1s infinite; }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.35; }
+  }
+
+  .telemetry {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    font-family: "SF Mono", "JetBrains Mono", ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .metric {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 1px;
+  }
+
+  .metric-label {
+    font-size: 9.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ink-3);
+  }
+
+  .metric-val {
+    font-size: 13px;
+    font-weight: 650;
+    color: var(--ink);
+  }
+
+  .metric-val.accent {
+    color: var(--accent);
+  }
+
+  .lives-dots {
+    display: flex;
+    gap: 5px;
+    padding-top: 3px;
+  }
+
+  .life-pip {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease;
+  }
+
+  .life-pip.lost {
+    background: var(--border-strong);
+    transform: scale(0.75);
+    opacity: 0.45;
+  }
+
+  .canvas-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 980 / 500;
+    cursor: none;
+    touch-action: none;
+  }
+
+  .canvas-wrap.show-cursor {
+    cursor: default;
+  }
+
+  canvas#game {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  /* Authentic GitHub hover tooltip before launch */
+  .gh-tooltip {
+    position: absolute;
+    pointer-events: none;
+    background: #1B1F24;
+    color: #F0F6FC;
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", sans-serif;
+    font-size: 11px;
+    font-weight: 500;
+    padding: 5px 9px;
+    border-radius: 6px;
+    white-space: nowrap;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+    transform: translate(-50%, -100%);
+    opacity: 0;
+    transition: opacity 0.1s ease;
+    z-index: 8;
+  }
+
+  [data-theme="obsidian"] .gh-tooltip {
+    background: #2D333B;
+    border: 1px solid rgba(240, 246, 252, 0.12);
+  }
+
+  .gh-tooltip::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 100%;
+    transform: translateX(-50%);
+    border: 4px solid transparent;
+    border-top-color: #1B1F24;
+  }
+
+  [data-theme="obsidian"] .gh-tooltip::after {
+    border-top-color: #2D333B;
+  }
+
+  .gh-tooltip strong {
+    font-weight: 700;
+    color: #FFFFFF;
+  }
+
+  .gh-tooltip.visible {
+    opacity: 1;
+  }
+
+  .card-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 20px;
+    border-top: 1px solid var(--border);
+    background: var(--surface-subtle);
+    font-size: 11px;
+    color: var(--ink-3);
+  }
+
+  .active-buffs {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 18px;
+  }
+
+  .buff-chip {
+    font-family: "SF Mono", ui-monospace, monospace;
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 5px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .legend {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    color: var(--ink-3);
+  }
+
+  .legend-cell {
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+  }
+
+  .footer-bar {
+    width: 100%;
+    max-width: 980px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+
+  .presets {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .preset-label {
+    font-size: 11.5px;
+    color: var(--ink-3);
+    margin-right: 2px;
+  }
+
+  .preset-pill {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink-2);
+    font-family: "SF Mono", ui-monospace, monospace;
+    font-size: 11px;
+    padding: 4px 9px;
+    border-radius: 99px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .preset-pill:hover {
+    color: var(--ink);
+    border-color: var(--border-strong);
+    background: var(--pill-bg);
+  }
+
+  .preset-pill.active {
+    background: var(--ink);
+    color: var(--surface);
+    border-color: transparent;
+  }
+
+  .hint-text {
+    font-size: 11.5px;
+    color: var(--ink-3);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.24s ease;
+    z-index: 10;
+  }
+
+  .overlay.visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .launch-prompt {
+    position: absolute;
+    bottom: 84px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    padding: 8px 16px;
+    border-radius: 99px;
+    font-size: 12.5px;
+    font-weight: 550;
+    color: var(--ink);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+  }
+
+  .launch-prompt.hidden {
+    opacity: 0;
+    transform: translateX(-50%) translateY(6px);
+  }
+
+  .launch-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+
+  .share-backdrop {
+    background: rgba(17, 19, 21, 0.36);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+
+  [data-theme="obsidian"] .share-backdrop {
+    background: rgba(5, 8, 12, 0.62);
+  }
+
+  .share-modal {
+    width: 452px;
+    max-width: calc(100% - 32px);
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 16px;
+    padding: 24px;
+    box-shadow: var(--shadow-modal);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    transform: translateY(8px) scale(0.98);
+    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .overlay.visible .share-modal {
+    transform: translateY(0) scale(1);
+  }
+
+  .share-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .share-kicker {
+    font-family: "SF Mono", ui-monospace, monospace;
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+    font-weight: 650;
+    margin-bottom: 4px;
+  }
+
+  .share-title {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.15;
+  }
+
+  .rank-badge {
+    font-family: "SF Mono", ui-monospace, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 99px;
+    background: var(--ink);
+    color: var(--surface);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    width: fit-content;
+  }
+
+  .rank-badge .rank-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+
+  .share-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+
+  .stat-box {
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+
+  .stat-box .s-label {
+    font-family: "SF Mono", ui-monospace, monospace;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--ink-3);
+    margin-bottom: 3px;
+  }
+
+  .stat-box .s-val {
+    font-family: "SF Mono", ui-monospace, monospace;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .mini-graph-preview {
+    width: 100%;
+    height: 54px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface-subtle);
+    display: block;
+  }
+
+  .share-actions {
+    display: flex;
+    gap: 8px;
+  }
+
+  .share-actions .btn {
+    flex: 1;
+    justify-content: center;
+    padding: 9px 12px;
+    font-size: 12.5px;
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(16px);
+    background: var(--ink);
+    color: var(--surface);
+    font-family: "SF Mono", ui-monospace, monospace;
+    font-size: 11.5px;
+    padding: 8px 14px;
+    border-radius: 99px;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.22s ease;
+    z-index: 60;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  @media (max-width: 760px) {
+    .brand-sub, .hint-text { display: none; }
+    .topbar { flex-wrap: wrap; }
+    .telemetry { gap: 12px; }
+  }
+</style>
+</head>
+<body>
+<div class="grain"></div>
+
+<div class="shell">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <span></span><span></span><span></span><span></span>
+      </div>
+      <span class="brand-title">Commit Breaker</span>
+      <span class="brand-sub">52x7 graph physics</span>
+    </div>
+
+    <form class="loader-form" id="userForm" autocomplete="off">
+      <span class="loader-at">@</span>
+      <input
+        id="usernameInput"
+        class="loader-input"
+        type="text"
+        value="torvalds"
+        placeholder="github handle"
+        spellcheck="false"
+        aria-label="GitHub username"
+      />
+      <button type="submit" class="btn btn-primary" id="loadBtn">Load</button>
+    </form>
+
+    <div class="controls">
+      <button class="btn" id="themeBtn" title="Toggle Paper / Obsidian theme (T)">
+        <span id="themeLabel">Obsidian</span> <span class="kbd">T</span>
+      </button>
+      <button class="btn" id="soundBtn" title="Toggle audio (M)">
+        <span id="soundLabel">Sound On</span> <span class="kbd">M</span>
+      </button>
+      <button class="btn" id="shotBtn" title="Clean recording frame (S)">
+        Shot <span class="kbd">S</span>
+      </button>
+      <button class="btn" id="resetBtn" title="Restart run (R)">
+        Reset <span class="kbd">R</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="stage-card" id="stageCard">
+    <div class="card-header">
+      <div class="profile-meta">
+        <div class="avatar-dot" id="avatarBox">T</div>
+        <div>
+          <div class="headline-text">
+            <strong id="remainingCount">0</strong> commits left for <strong id="handleDisplay">@torvalds</strong>
+          </div>
+        </div>
+        <span class="status-pill" id="sourceStatus">
+          <span class="status-dot" id="sourceDot"></span>
+          <span id="sourceText">Live graph</span>
+        </span>
+      </div>
+
+      <div class="telemetry">
+        <div class="metric">
+          <span class="metric-label">Smashed</span>
+          <span class="metric-val" id="smashedVal">0</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">Streak</span>
+          <span class="metric-val accent" id="streakVal">0x</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">Time</span>
+          <span class="metric-val" id="timerVal">00.0s</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">Balls</span>
+          <div class="lives-dots" id="livesDots">
+            <span class="life-pip"></span>
+            <span class="life-pip"></span>
+            <span class="life-pip"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="progress-hairline" id="progressHairline"></div>
+    </div>
+
+    <div class="canvas-wrap show-cursor" id="canvasWrap">
+      <canvas id="game"></canvas>
+
+      <div class="gh-tooltip" id="ghTooltip"></div>
+
+      <div class="launch-prompt" id="launchPrompt">
+        <span class="launch-dot"></span>
+        <span>Hover commits or click / press <strong>Space</strong> to smash</span>
+      </div>
+
+      <div class="overlay share-backdrop" id="shareOverlay">
+        <div class="share-modal">
+          <div class="share-top">
+            <div>
+              <div class="share-kicker" id="shareKicker">Year Cleared</div>
+              <h2 class="share-title" id="shareTitle">Smashed @torvalds</h2>
+            </div>
+            <button class="btn" id="closeShareBtn" aria-label="Close">Esc</button>
+          </div>
+
+          <div class="rank-badge" id="rankBadge">
+            <span class="rank-dot"></span>
+            <span id="rankText">S+ · 10x Shipper</span>
+          </div>
+
+          <div class="share-stats">
+            <div class="stat-box">
+              <div class="s-label">Commits</div>
+              <div class="s-val" id="statCommits">0</div>
+            </div>
+            <div class="stat-box">
+              <div class="s-label">Max Streak</div>
+              <div class="s-val" id="statStreak">0x</div>
+            </div>
+            <div class="stat-box">
+              <div class="s-label">Time</div>
+              <div class="s-val" id="statTime">0.0s</div>
+            </div>
+          </div>
+
+          <canvas class="mini-graph-preview" id="miniGraph" width="392" height="54"></canvas>
+
+          <div class="share-actions">
+            <button class="btn btn-primary" id="downloadCardBtn">Download PNG</button>
+            <button class="btn" id="copyPostBtn">Copy X Text</button>
+            <button class="btn btn-accent" id="playAgainBtn">Play Again</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card-footer">
+      <div class="active-buffs" id="activeBuffs">
+        <span>Level 4 commits drop <strong style="color:var(--ink-2)">git fork</strong>, <strong style="color:var(--ink-2)">git merge</strong> &amp; <strong style="color:var(--ink-2)">force push</strong></span>
+      </div>
+      <div class="legend" aria-label="Contribution intensity legend">
+        <span>Less</span>
+        <span class="legend-cell" style="background:var(--l0)"></span>
+        <span class="legend-cell" style="background:var(--l1)"></span>
+        <span class="legend-cell" style="background:var(--l2)"></span>
+        <span class="legend-cell" style="background:var(--l3)"></span>
+        <span class="legend-cell" style="background:var(--l4)"></span>
+        <span>More</span>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer-bar">
+    <div class="presets" id="presetList">
+      <span class="preset-label">Try:</span>
+      <button class="preset-pill active" data-user="torvalds">@torvalds</button>
+      <button class="preset-pill" data-user="shadcn">@shadcn</button>
+      <button class="preset-pill" data-user="levelsio">@levelsio</button>
+      <button class="preset-pill" data-user="antfu">@antfu</button>
+      <button class="preset-pill" data-user="gaearon">@gaearon</button>
+    </div>
+    <div class="hint-text">
+      <span>Mouse / <span class="kbd">A</span><span class="kbd">D</span> steer</span>
+      <span><span class="kbd">Space</span> launch / pause</span>
+      <span><span class="kbd">S</span> shot mode</span>
+    </div>
+  </footer>
+</div>
+
+<div class="toast" id="toast">Copied to clipboard</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const W = 980;
+  const H = 500;
+  const COLS = 52;
+  const ROWS = 7;
+
+  const GRID_LEFT = 54;
+  const GRID_TOP = 38;
+  const CELL_GAP = 3.5;
+  const CELL_SIZE = 13.5;
+  const STEP = CELL_SIZE + CELL_GAP;
+
+  const PADDLE_Y = H - 36;
+  const BASE_PADDLE_W = 114;
+  const PADDLE_H = 11;
+  const BALL_R = 6.5;
+  const BASE_SPEED = 455;
+
+  const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const DAY_LABELS = { 1: 'Mon', 3: 'Wed', 5: 'Fri' };
+
+  const PALETTES = {
+    paper: {
+      canvasBg: '#FFFFFF',
+      rail: 'rgba(17, 19, 21, 0.08)',
+      railTick: 'rgba(17, 19, 21, 0.16)',
+      aimLine: 'rgba(17, 19, 21, 0.24)',
+      hoverStroke: 'rgba(17, 19, 21, 0.55)',
+      label: '#8B929E',
+      ink: '#111315',
+      paddle: '#111315',
+      ball: '#FF4D1C',
+      ballCore: '#FFD0C2',
+      pierceRing: '#111315',
+      empty: '#F0EFE9',
+      levels: [
+        { fill: '#F0EFE9', bevel: '#E4E2DA' },
+        { fill: '#9BE9A8', bevel: '#7AD48B' },
+        { fill: '#40C463', bevel: '#2EA34E' },
+        { fill: '#30A14E', bevel: '#207D3A' },
+        { fill: '#1B6B35', bevel: '#104923' }
+      ],
+      powerBg: '#111315',
+      powerText: '#FFFFFF'
+    },
+    obsidian: {
+      canvasBg: '#0D1117',
+      rail: 'rgba(240, 246, 252, 0.09)',
+      railTick: 'rgba(240, 246, 252, 0.18)',
+      aimLine: 'rgba(240, 246, 252, 0.26)',
+      hoverStroke: 'rgba(240, 246, 252, 0.65)',
+      label: '#6E7681',
+      ink: '#F0F6FC',
+      paddle: '#F0F6FC',
+      ball: '#FF5A2B',
+      ballCore: '#FFE0D6',
+      pierceRing: '#F0F6FC',
+      empty: '#161B22',
+      levels: [
+        { fill: '#161B22', bevel: '#10141A' },
+        { fill: '#0E4429', bevel: '#092F1C' },
+        { fill: '#006D32', bevel: '#004F24' },
+        { fill: '#26A641', bevel: '#1A7D2F' },
+        { fill: '#39D353', bevel: '#24A63A' }
+      ],
+      powerBg: '#F0F6FC',
+      powerText: '#0D1117'
+    }
+  };
+
+  // DOM refs
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const canvasWrap = document.getElementById('canvasWrap');
+  const ghTooltip = document.getElementById('ghTooltip');
+  const userForm = document.getElementById('userForm');
+  const usernameInput = document.getElementById('usernameInput');
+  const handleDisplay = document.getElementById('handleDisplay');
+  const avatarBox = document.getElementById('avatarBox');
+  const remainingCountEl = document.getElementById('remainingCount');
+  const smashedValEl = document.getElementById('smashedVal');
+  const streakValEl = document.getElementById('streakVal');
+  const timerValEl = document.getElementById('timerVal');
+  const livesDotsEl = document.getElementById('livesDots');
+  const progressHairline = document.getElementById('progressHairline');
+  const sourceDot = document.getElementById('sourceDot');
+  const sourceText = document.getElementById('sourceText');
+  const launchPrompt = document.getElementById('launchPrompt');
+  const activeBuffsEl = document.getElementById('activeBuffs');
+  const themeBtn = document.getElementById('themeBtn');
+  const themeLabel = document.getElementById('themeLabel');
+  const soundBtn = document.getElementById('soundBtn');
+  const soundLabel = document.getElementById('soundLabel');
+  const shotBtn = document.getElementById('shotBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const presetList = document.getElementById('presetList');
+  const shareOverlay = document.getElementById('shareOverlay');
+  const shareKicker = document.getElementById('shareKicker');
+  const shareTitle = document.getElementById('shareTitle');
+  const rankText = document.getElementById('rankText');
+  const statCommits = document.getElementById('statCommits');
+  const statStreak = document.getElementById('statStreak');
+  const statTime = document.getElementById('statTime');
+  const miniGraph = document.getElementById('miniGraph');
+  const downloadCardBtn = document.getElementById('downloadCardBtn');
+  const copyPostBtn = document.getElementById('copyPostBtn');
+  const playAgainBtn = document.getElementById('playAgainBtn');
+  const closeShareBtn = document.getElementById('closeShareBtn');
+  const toastEl = document.getElementById('toast');
+
+  const audio = {
+    ctx: null,
+    enabled: true,
+    pentatonic: [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25, 783.99, 880.00],
+    init() {
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) this.ctx = new AC();
+      }
+      if (this.ctx && this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
+    },
+    playBrick(level, streak) {
+      if (!this.enabled) return;
+      this.init();
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+      const idx = Math.min(this.pentatonic.length - 1, Math.floor(streak / 2) + (4 - level));
+      const freq = this.pentatonic[Math.max(0, idx)] * (level === 0 ? 1.5 : 1);
+
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.exponentialRampToValueAtTime(freq * 1.015, now + 0.04);
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.11, now + 0.006);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.15);
+    },
+    playPaddle() {
+      if (!this.enabled) return;
+      this.init();
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(165, now);
+      osc.frequency.exponentialRampToValueAtTime(92, now + 0.065);
+
+      gain.gain.setValueAtTime(0.14, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.07);
+
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.08);
+    },
+    playWall() {
+      if (!this.enabled) return;
+      this.init();
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(220, now);
+      gain.gain.setValueAtTime(0.04, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.035);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.04);
+    },
+    playPowerup() {
+      if (!this.enabled) return;
+      this.init();
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+      [523.25, 659.25, 783.99].forEach((f, i) => {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(f, now + i * 0.045);
+        gain.gain.setValueAtTime(0.0001, now + i * 0.045);
+        gain.gain.linearRampToValueAtTime(0.09, now + i * 0.045 + 0.008);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.045 + 0.16);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now + i * 0.045);
+        osc.stop(now + i * 0.045 + 0.18);
+      });
+    },
+    playWinChord() {
+      if (!this.enabled) return;
+      this.init();
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(f, now + i * 0.06);
+        gain.gain.setValueAtTime(0.0001, now + i * 0.06);
+        gain.gain.linearRampToValueAtTime(0.10, now + i * 0.06 + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.06 + 0.42);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now + i * 0.06);
+        osc.stop(now + i * 0.06 + 0.45);
+      });
+    },
+    playLoseLife() {
+      if (!this.enabled) return;
+      this.init();
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(170, now);
+      osc.frequency.exponentialRampToValueAtTime(68, now + 0.22);
+      gain.gain.setValueAtTime(0.07, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.24);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.25);
+    }
+  };
+
+  const state = {
+    theme: 'paper',
+    username: 'torvalds',
+    avatarImg: null,
+    isLiveGraph: false,
+    grid: [],
+    monthHeaders: [],
+    totalCommits: 0,
+    smashedCommits: 0,
+    bricksRemaining: 0,
+    bricksTotal: 0,
+    lives: 3,
+    streak: 0,
+    maxStreak: 0,
+    elapsed: 0,
+    status: 'ready', // 'ready' | 'playing' | 'paused' | 'finishing' | 'won' | 'lost'
+    finishTimer: 0,
+    hitStop: 0,
+    shakeX: 0,
+    shakeY: 0,
+    shakeMag: 0,
+    pointerX: W / 2,
+    pointerY: H / 2,
+    hoverCell: null,
+    aimAngle: -Math.PI / 2,
+    paddle: {
+      x: W / 2,
+      targetX: W / 2,
+      w: BASE_PADDLE_W,
+      targetW: BASE_PADDLE_W,
+      vx: 0,
+      dip: 0
+    },
+    balls: [],
+    particles: [],
+    rings: [],
+    popups: [],
+    powerups: [],
+    buffs: {
+      wide: 0,
+      pierce: 0
+    },
+    keys: { left: false, right: false }
+  };
+
+  function mulberry32(seed) {
+    return function() {
+      let t = seed += 0x6D2B79F5;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function hashString(str) {
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+  }
+
+  function formatDateLabel(dateObj) {
+    return `${MONTHS[dateObj.getMonth()]} ${dateObj.getDate()}`;
+  }
+
+  function formatIsoDateLabel(iso) {
+    if (!iso || iso.length < 10) return '';
+    const m = parseInt(iso.slice(5, 7), 10) - 1;
+    const d = parseInt(iso.slice(8, 10), 10);
+    if (isNaN(m) || isNaN(d) || !MONTHS[m]) return iso;
+    return `${MONTHS[m]} ${d}`;
+  }
+
+  function generateFallbackGraph(username) {
+    const clean = username.toLowerCase();
+    const rng = mulberry32(hashString(clean + '_2026'));
+    const cells = [];
+
+    const densityMap = {
+      torvalds: 0.84,
+      antfu: 0.90,
+      shadcn: 0.72,
+      levelsio: 0.78,
+      gaearon: 0.68
+    };
+    const baseDensity = densityMap[clean] || (0.55 + rng() * 0.25);
+
+    const today = new Date();
+    const totalDays = COLS * ROWS;
+    let totalCommits = 0;
+    const monthHeaders = [];
+    let lastMonth = -1;
+
+    for (let c = 0; c < COLS; c++) {
+      const wave = 0.5 + 0.5 * Math.sin(c * 0.24 + rng() * 0.6);
+      for (let r = 0; r < ROWS; r++) {
+        const dayIdx = c * ROWS + r;
+        const d = new Date(today.getTime() - (totalDays - 1 - dayIdx) * 86400000);
+        const dateLabel = formatDateLabel(d);
+
+        if (r === 0) {
+          const m = d.getMonth();
+          if (m !== lastMonth) {
+            if (monthHeaders.length === 0 || c - monthHeaders[monthHeaders.length - 1].col >= 3) {
+              monthHeaders.push({ col: c, label: MONTHS[m] });
+            }
+            lastMonth = m;
+          }
+        }
+
+        const isWeekend = (r === 0 || r === 6);
+        const prob = baseDensity * (isWeekend ? 0.58 : 1.05) * (0.65 + 0.5 * wave);
+        let level = 0;
+        let count = 0;
+        if (rng() < prob) {
+          const roll = rng() * (0.6 + 0.55 * wave);
+          if (roll > 0.86) { level = 4; count = 12 + Math.floor(rng() * 16); }
+          else if (roll > 0.62) { level = 3; count = 7 + Math.floor(rng() * 6); }
+          else if (roll > 0.34) { level = 2; count = 3 + Math.floor(rng() * 4); }
+          else { level = 1; count = 1 + Math.floor(rng() * 2); }
+        }
+        totalCommits += count;
+        cells.push({ col: c, row: r, level, count, dateLabel });
+      }
+    }
+
+    return { cells, monthHeaders, totalCommits, live: false };
+  }
+
+  async function fetchGitHubGraph(rawName) {
+    const username = rawName.trim().replace(/^@+/, '') || 'torvalds';
+    state.username = username;
+    state.avatarImg = null;
+    usernameInput.value = username;
+    handleDisplay.textContent = `@${username}`;
+
+    avatarBox.textContent = username[0].toUpperCase();
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      if (state.username === username) {
+        state.avatarImg = img;
+        avatarBox.innerHTML = '';
+        avatarBox.appendChild(img);
+      }
+    };
+    img.src = `https://github.com/${encodeURIComponent(username)}.png?size=96`;
+
+    document.querySelectorAll('.preset-pill').forEach(p => {
+      p.classList.toggle('active', p.dataset.user.toLowerCase() === username.toLowerCase());
+    });
+
+    sourceDot.className = 'status-dot loading';
+    sourceText.textContent = 'Fetching...';
+
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 4500);
+      const res = await fetch(
+        `https://github-contributions-api.jogruber.de/v4/${encodeURIComponent(username)}?y=last`,
+        { signal: controller.signal }
+      );
+      clearTimeout(timer);
+
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      if (!data || !Array.isArray(data.contributions) || data.contributions.length < 28) {
+        throw new Error('Empty contributions');
+      }
+
+      const contribs = data.contributions.slice(-364);
+      const cells = [];
+      const monthHeaders = [];
+      let lastMonth = -1;
+      let totalCommits = 0;
+
+      for (let i = 0; i < contribs.length; i++) {
+        const col = Math.floor(i / 7);
+        const row = i % 7;
+        const item = contribs[i];
+        const level = Math.max(0, Math.min(4, Number(item.level) || 0));
+        const count = Math.max(0, Number(item.count) || 0);
+        const dateLabel = formatIsoDateLabel(item.date);
+        totalCommits += count;
+        cells.push({ col, row, level, count, dateLabel });
+
+        if (row === 0 && item.date) {
+          const monthIdx = parseInt(item.date.slice(5, 7), 10) - 1;
+          if (!isNaN(monthIdx) && monthIdx !== lastMonth) {
+            if (monthHeaders.length === 0 || col - monthHeaders[monthHeaders.length - 1].col >= 3) {
+              monthHeaders.push({ col, label: MONTHS[monthIdx] });
+            }
+            lastMonth = monthIdx;
+          }
+        }
+      }
+
+      if (totalCommits === 0) throw new Error('Zero public commits');
+
+      sourceDot.className = 'status-dot';
+      sourceText.textContent = 'Live GitHub';
+      loadGridIntoGame({ cells, monthHeaders, totalCommits, live: true });
+    } catch (err) {
+      const fallback = generateFallbackGraph(username);
+      sourceDot.className = 'status-dot fallback';
+      sourceText.textContent = 'Simulated graph';
+      loadGridIntoGame(fallback);
+    }
+  }
+
+  function loadGridIntoGame({ cells, monthHeaders, totalCommits, live }) {
+    state.isLiveGraph = live;
+    state.monthHeaders = monthHeaders;
+    state.totalCommits = totalCommits;
+    state.smashedCommits = 0;
+    state.bricksRemaining = 0;
+    state.bricksTotal = 0;
+    state.grid = [];
+
+    for (const c of cells) {
+      const cell = {
+        col: c.col,
+        row: c.row,
+        x: GRID_LEFT + c.col * STEP,
+        y: GRID_TOP + c.row * STEP,
+        level: c.level,
+        maxLevel: c.level,
+        commits: c.count || (c.level > 0 ? c.level * 2 : 0),
+        dateLabel: c.dateLabel || '',
+        recoil: 0,
+        ox: 0,
+        oy: 0,
+        vox: 0,
+        voy: 0,
+        flash: 0
+      };
+      if (cell.level > 0) {
+        state.bricksRemaining++;
+        state.bricksTotal++;
+      }
+      state.grid.push(cell);
+    }
+
+    resetRun(false);
+  }
+
+  function resetRun(restoreBricks = true) {
+    if (restoreBricks) {
+      state.bricksRemaining = 0;
+      state.smashedCommits = 0;
+      for (const cell of state.grid) {
+        cell.level = cell.maxLevel;
+        cell.recoil = 0;
+        cell.ox = 0;
+        cell.oy = 0;
+        cell.vox = 0;
+        cell.voy = 0;
+        cell.flash = 0;
+        if (cell.level > 0) state.bricksRemaining++;
+      }
+    }
+    state.lives = 3;
+    state.streak = 0;
+    state.maxStreak = 0;
+    state.elapsed = 0;
+    state.status = 'ready';
+    state.finishTimer = 0;
+    state.hitStop = 0;
+    state.shakeMag = 0;
+    state.hoverCell = null;
+    state.particles = [];
+    state.rings = [];
+    state.popups = [];
+    state.powerups = [];
+    state.buffs.wide = 0;
+    state.buffs.pierce = 0;
+    state.paddle.x = W / 2;
+    state.paddle.targetX = W / 2;
+    state.paddle.w = BASE_PADDLE_W;
+    state.paddle.targetW = BASE_PADDLE_W;
+    state.paddle.vx = 0;
+    state.paddle.dip = 0;
+
+    spawnDockedBall();
+    hideTooltip();
+    shareOverlay.classList.remove('visible');
+    canvasWrap.classList.add('show-cursor');
+    launchPrompt.querySelector('span:last-child').innerHTML = 'Hover commits or click / press <strong>Space</strong> to smash';
+    launchPrompt.classList.remove('hidden');
+    updateBuffsUI();
+    updateHUD();
+  }
+
+  function spawnDockedBall() {
+    state.balls = [{
+      x: state.paddle.x,
+      y: PADDLE_Y - PADDLE_H / 2 - BALL_R - 2,
+      vx: 0,
+      vy: 0,
+      docked: true,
+      trail: []
+    }];
+  }
+
+  function computeAimAngle() {
+    const bx = state.paddle.x;
+    const by = PADDLE_Y - PADDLE_H / 2 - BALL_R - 2;
+    const dx = state.pointerX - bx;
+    const dy = Math.min(-48, state.pointerY - by);
+    let ang = Math.atan2(dy, dx);
+    // Clamp nicely between -142 deg and -38 deg
+    const minAng = -Math.PI + 0.66;
+    const maxAng = -0.66;
+    return Math.max(minAng, Math.min(maxAng, ang));
+  }
+
+  function launchBalls() {
+    audio.init();
+    if (state.status === 'won' || state.status === 'lost' || state.status === 'finishing') return;
+    if (state.status === 'paused') {
+      state.status = 'playing';
+      canvasWrap.classList.remove('show-cursor');
+      launchPrompt.classList.add('hidden');
+      hideTooltip();
+      return;
+    }
+
+    const angle = computeAimAngle();
+    let launched = false;
+    for (const b of state.balls) {
+      if (b.docked) {
+        b.vx = Math.cos(angle) * BASE_SPEED;
+        b.vy = Math.sin(angle) * BASE_SPEED;
+        b.docked = false;
+        launched = true;
+      }
+    }
+    if (launched) {
+      state.status = 'playing';
+      canvasWrap.classList.remove('show-cursor');
+      launchPrompt.classList.add('hidden');
+      hideTooltip();
+      audio.playPaddle();
+    }
+  }
+
+  function spawnParticles(x, y, color, count = 7, speedBoost = 1) {
+    for (let i = 0; i < count; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = (65 + Math.random() * 195) * speedBoost;
+      state.particles.push({
+        x: x + CELL_SIZE / 2,
+        y: y + CELL_SIZE / 2,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 45,
+        size: 3.2 + Math.random() * 3.8,
+        rot: Math.random() * Math.PI,
+        vrot: (Math.random() - 0.5) * 12,
+        color,
+        life: 0.48 + Math.random() * 0.30,
+        maxLife: 0.78
+      });
+    }
+  }
+
+  function triggerNeighborRipple(originCell, strength) {
+    const cx = originCell.x + CELL_SIZE / 2;
+    const cy = originCell.y + CELL_SIZE / 2;
+
+    // Expanding hairline shockwave ring
+    state.rings.push({
+      x: cx,
+      y: cy,
+      r: CELL_SIZE * 0.5,
+      maxR: strength > 1 ? 56 : 36,
+      life: 0.34,
+      maxLife: 0.34,
+      accent: strength > 1
+    });
+
+    // Spring impulse to nearby grid cells
+    const radius = 2.6;
+    for (let dc = -3; dc <= 3; dc++) {
+      for (let dr = -3; dr <= 3; dr++) {
+        if (dc === 0 && dr === 0) continue;
+        const nc = originCell.col + dc;
+        const nr = originCell.row + dr;
+        if (nc < 0 || nc >= COLS || nr < 0 || nr >= ROWS) continue;
+        const dist = Math.hypot(dc, dr);
+        if (dist > radius) continue;
+        const neighbor = state.grid[nc * ROWS + nr];
+        if (!neighbor) continue;
+        const falloff = (1 - dist / (radius + 0.4)) * strength;
+        const impulse = 58 * falloff;
+        neighbor.vox += (dc / dist) * impulse;
+        neighbor.voy += (dr / dist) * impulse;
+      }
+    }
+  }
+
+  function spawnPopup(x, y, text, accent = false) {
+    state.popups.push({
+      x, y, text, accent,
+      vy: -36,
+      life: 0.72,
+      maxLife: 0.72
+    });
+  }
+
+  function maybeDropPowerup(cell) {
+    if (cell.maxLevel < 3) return;
+    const chance = cell.maxLevel === 4 ? 0.28 : 0.09;
+    if (Math.random() > chance) return;
+    if (state.powerups.length >= 2) return;
+
+    const types = [
+      { id: 'fork', label: 'git fork' },
+      { id: 'merge', label: 'git merge' },
+      { id: 'push', label: 'force push' }
+    ];
+    const pick = types[Math.floor(Math.random() * types.length)];
+    state.powerups.push({
+      id: pick.id,
+      label: pick.label,
+      x: cell.x + CELL_SIZE / 2,
+      y: cell.y + CELL_SIZE / 2,
+      vy: 135,
+      w: 76,
+      h: 22
+    });
+  }
+
+  function applyPowerup(p) {
+    audio.playPowerup();
+    spawnPopup(p.x, PADDLE_Y - 22, p.label, true);
+
+    if (p.id === 'fork') {
+      const source = state.balls.find(b => !b.docked) || state.balls[0];
+      if (source && state.balls.length < 7) {
+        const baseAngle = Math.atan2(source.vy || -BASE_SPEED, source.vx || 100);
+        const speed = Math.hypot(source.vx, source.vy) || BASE_SPEED;
+        [-0.28, 0.28].forEach(delta => {
+          state.balls.push({
+            x: source.x,
+            y: source.y,
+            vx: Math.cos(baseAngle + delta) * speed,
+            vy: Math.sin(baseAngle + delta) * speed,
+            docked: false,
+            trail: []
+          });
+        });
+      }
+    } else if (p.id === 'merge') {
+      state.buffs.wide = 12;
+      state.paddle.targetW = 168;
+    } else if (p.id === 'push') {
+      state.buffs.pierce = 6.5;
+    }
+    updateBuffsUI();
+  }
+
+  function updateBuffsUI() {
+    const chips = [];
+    if (state.buffs.wide > 0) {
+      chips.push(`<span class="buff-chip">git merge · ${state.buffs.wide.toFixed(1)}s</span>`);
+    }
+    if (state.buffs.pierce > 0) {
+      chips.push(`<span class="buff-chip">force push · ${state.buffs.pierce.toFixed(1)}s</span>`);
+    }
+    if (state.balls.length > 1) {
+      chips.push(`<span class="buff-chip">git fork · ${state.balls.length}x balls</span>`);
+    }
+
+    if (chips.length > 0) {
+      activeBuffsEl.innerHTML = chips.join('');
+    } else {
+      activeBuffsEl.innerHTML = `<span>Level 4 commits drop <strong style="color:var(--ink-2)">git fork</strong>, <strong style="color:var(--ink-2)">git merge</strong> &amp; <strong style="color:var(--ink-2)">force push</strong></span>`;
+    }
+  }
+
+  function computeRank(pct, maxStreak, elapsed) {
+    if (pct >= 100 && elapsed < 75) return 'S+ · 10x Shipper';
+    if (pct >= 100) return 'S · Year Cleared';
+    if (pct >= 75 || maxStreak >= 25) return 'A+ · Commit Destroyer';
+    if (pct >= 45 || maxStreak >= 15) return 'A · Merge Machine';
+    if (pct >= 20) return 'B · Active Maintainer';
+    return 'C · LGTM';
+  }
+
+  function updateHUD() {
+    const remainingCommits = Math.max(0, state.totalCommits - state.smashedCommits);
+    remainingCountEl.textContent = remainingCommits.toLocaleString();
+    smashedValEl.textContent = state.smashedCommits.toLocaleString();
+    streakValEl.textContent = `${state.streak}x`;
+    timerValEl.textContent = `${state.elapsed.toFixed(1).padStart(4, '0')}s`;
+
+    const pct = state.totalCommits > 0
+      ? Math.min(100, (state.smashedCommits / state.totalCommits) * 100)
+      : 0;
+    progressHairline.style.width = `${pct.toFixed(1)}%`;
+
+    const pips = livesDotsEl.children;
+    for (let i = 0; i < pips.length; i++) {
+      pips[i].classList.toggle('lost', i >= state.lives);
+    }
+  }
+
+  function triggerSlowMoWin(lastCell) {
+    state.status = 'finishing';
+    state.finishTimer = 0.55;
+    state.smashedCommits = state.totalCommits;
+    audio.playWinChord();
+    const pal = PALETTES[state.theme];
+    if (lastCell) {
+      triggerNeighborRipple(lastCell, 2.0);
+      spawnParticles(lastCell.x, lastCell.y, pal.ball, 18, 1.35);
+      spawnParticles(lastCell.x, lastCell.y, pal.levels[4].fill, 14, 1.2);
+      spawnPopup(lastCell.x + CELL_SIZE / 2, lastCell.y - 8, 'YEAR CLEARED', true);
+    }
+    updateHUD();
+  }
+
+  function finishRun(won) {
+    state.status = won ? 'won' : 'lost';
+    canvasWrap.classList.add('show-cursor');
+    launchPrompt.classList.add('hidden');
+    hideTooltip();
+
+    const pct = state.totalCommits > 0
+      ? Math.round((state.smashedCommits / state.totalCommits) * 100)
+      : 0;
+    const rank = computeRank(pct, state.maxStreak, state.elapsed);
+
+    shareKicker.textContent = won ? 'Year Cleared · 100%' : `Run Complete · ${pct}% Cleared`;
+    shareTitle.textContent = won
+      ? `Smashed @${state.username}`
+      : `${state.smashedCommits.toLocaleString()} commits of @${state.username}`;
+    rankText.textContent = rank;
+    statCommits.textContent = state.smashedCommits.toLocaleString();
+    statStreak.textContent = `${state.maxStreak}x`;
+    statTime.textContent = `${state.elapsed.toFixed(1)}s`;
+
+    drawMiniGraph(miniGraph);
+    shareOverlay.classList.add('visible');
+  }
+
+  function drawMiniGraph(targetCanvas) {
+    const mctx = targetCanvas.getContext('2d');
+    const pal = PALETTES[state.theme];
+    const w = targetCanvas.width;
+    const h = targetCanvas.height;
+    mctx.clearRect(0, 0, w, h);
+
+    const padX = 12;
+    const padY = 6;
+    const cellW = (w - padX * 2) / COLS;
+    const cellH = (h - padY * 2) / ROWS;
+    const size = Math.min(cellW, cellH) - 1.4;
+
+    for (const cell of state.grid) {
+      const cx = padX + cell.col * cellW;
+      const cy = padY + cell.row * cellH;
+      if (cell.level > 0) {
+        mctx.fillStyle = pal.levels[cell.level].fill;
+      } else if (cell.maxLevel > 0) {
+        mctx.fillStyle = pal.ball;
+        mctx.globalAlpha = 0.24;
+      } else {
+        mctx.fillStyle = pal.empty;
+      }
+      mctx.fillRect(cx, cy, size, size);
+      mctx.globalAlpha = 1;
+    }
+  }
+
+  function downloadSharePNG() {
+    const out = document.createElement('canvas');
+    out.width = 1200;
+    out.height = 675;
+    const c = out.getContext('2d');
+    const pal = PALETTES[state.theme];
+    const isDark = state.theme === 'obsidian';
+
+    c.fillStyle = isDark ? '#090C10' : '#F4F3EE';
+    c.fillRect(0, 0, 1200, 675);
+
+    c.fillStyle = isDark ? 'rgba(240,246,252,0.05)' : 'rgba(17,19,21,0.06)';
+    for (let x = 24; x < 1200; x += 28) {
+      for (let y = 24; y < 675; y += 28) {
+        c.fillRect(x, y, 1.5, 1.5);
+      }
+    }
+
+    const cx = 80, cy = 68, cw = 1040, ch = 539;
+    c.fillStyle = pal.canvasBg;
+    roundRect(c, cx, cy, cw, ch, 24);
+    c.fill();
+    c.strokeStyle = isDark ? 'rgba(240,246,252,0.12)' : 'rgba(17,19,21,0.10)';
+    c.lineWidth = 2;
+    c.stroke();
+
+    // Top-left avatar circle
+    const avX = cx + 48, avY = cy + 44, avR = 26;
+    c.save();
+    c.beginPath();
+    c.arc(avX + avR, avY + avR, avR, 0, Math.PI * 2);
+    c.clip();
+    if (state.avatarImg) {
+      try {
+        c.drawImage(state.avatarImg, avX, avY, avR * 2, avR * 2);
+      } catch (e) {
+        c.fillStyle = pal.empty;
+        c.fillRect(avX, avY, avR * 2, avR * 2);
+      }
+    } else {
+      c.fillStyle = pal.empty;
+      c.fillRect(avX, avY, avR * 2, avR * 2);
+      c.fillStyle = pal.ink;
+      c.font = '700 22px "SF Mono", ui-monospace, monospace';
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.fillText(state.username[0].toUpperCase(), avX + avR, avY + avR + 1);
+    }
+    c.restore();
+
+    c.textAlign = 'left';
+    c.textBaseline = 'alphabetic';
+    c.fillStyle = pal.ball;
+    c.font = '600 15px "SF Mono", ui-monospace, monospace';
+    c.fillText('COMMIT BREAKER // GITHUB CONTRIBUTION BREAKOUT', cx + 116, cy + 64);
+
+    const pct = state.totalCommits > 0 ? Math.round((state.smashedCommits / state.totalCommits) * 100) : 0;
+    const rank = computeRank(pct, state.maxStreak, state.elapsed);
+
+    // Rank pill top-right
+    c.font = '700 16px "SF Mono", ui-monospace, monospace';
+    const badgeW = c.measureText(rank).width + 44;
+    const bxRight = cx + cw - 48 - badgeW;
+    c.fillStyle = pal.ink;
+    roundRect(c, bxRight, cy + 46, badgeW, 38, 19);
+    c.fill();
+    c.fillStyle = pal.ball;
+    c.beginPath();
+    c.arc(bxRight + 18, cy + 65, 5, 0, Math.PI * 2);
+    c.fill();
+    c.fillStyle = pal.canvasBg;
+    c.fillText(rank, bxRight + 32, cy + 71);
+
+    // Main title
+    c.fillStyle = pal.ink;
+    c.font = '700 42px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
+    c.fillText(`Smashed ${state.smashedCommits.toLocaleString()} commits of @${state.username}`, cx + 48, cy + 146);
+
+    // Stats row
+    const stats = [
+      { k: 'CLEARED', v: `${pct}%` },
+      { k: 'MAX STREAK', v: `${state.maxStreak}x` },
+      { k: 'TIME', v: `${state.elapsed.toFixed(1)}s` }
+    ];
+    stats.forEach((s, i) => {
+      const bx = cx + 48 + i * 240;
+      const by = cy + 190;
+      c.fillStyle = pal.label;
+      c.font = '600 14px "SF Mono", ui-monospace, monospace';
+      c.fillText(s.k, bx, by);
+      c.fillStyle = i === 1 ? pal.ball : pal.ink;
+      c.font = '700 32px "SF Mono", ui-monospace, monospace';
+      c.fillText(s.v, bx, by + 38);
+    });
+
+    // Full 52x7 graph render
+    const gx = cx + 48;
+    const gy = cy + 280;
+    const gstep = 18.2;
+    const gsize = 14.2;
+    for (const cell of state.grid) {
+      const px = gx + cell.col * gstep;
+      const py = gy + cell.row * gstep;
+      if (cell.level > 0) {
+        c.fillStyle = pal.levels[cell.level].fill;
+      } else if (cell.maxLevel > 0) {
+        c.fillStyle = pal.ball;
+        c.globalAlpha = 0.25;
+      } else {
+        c.fillStyle = pal.empty;
+      }
+      roundRect(c, px, py, gsize, gsize, 3);
+      c.fill();
+      c.globalAlpha = 1;
+    }
+
+    c.fillStyle = pal.label;
+    c.font = '500 16px "SF Mono", ui-monospace, monospace';
+    c.fillText('Orange tiles = smashed commits · Drop your GitHub handle to beat this', cx + 48, cy + 492);
+
+    const link = document.createElement('a');
+    link.download = `commit-breaker-${state.username}.png`;
+    link.href = out.toDataURL('image/png');
+    link.click();
+    showToast('Saved share card PNG');
+  }
+
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => toastEl.classList.remove('show'), 2200);
+  }
+
+  function hideTooltip() {
+    state.hoverCell = null;
+    ghTooltip.classList.remove('visible');
+  }
+
+  function updateHoverTooltip(lx, ly) {
+    if (state.status !== 'ready' || shareOverlay.classList.contains('visible')) {
+      hideTooltip();
+      return;
+    }
+
+    const col = Math.floor((lx - GRID_LEFT) / STEP);
+    const row = Math.floor((ly - GRID_TOP) / STEP);
+    if (col >= 0 && col < COLS && row >= 0 && row < ROWS) {
+      const cell = state.grid[col * ROWS + row];
+      if (cell && lx <= cell.x + CELL_SIZE + 2 && ly <= cell.y + CELL_SIZE + 2) {
+        state.hoverCell = cell;
+        const countLabel = cell.commits === 0
+          ? 'No commits'
+          : (cell.commits === 1 ? '1 commit' : `${cell.commits} commits`);
+        ghTooltip.innerHTML = `<strong>${countLabel}</strong> on ${cell.dateLabel}`;
+        const pctX = ((cell.x + CELL_SIZE / 2) / W) * 100;
+        const pctY = ((cell.y - 6) / H) * 100;
+        ghTooltip.style.left = `${pctX}%`;
+        ghTooltip.style.top = `${pctY}%`;
+        ghTooltip.classList.add('visible');
+        return;
+      }
+    }
+    hideTooltip();
+  }
+
+  function stepPhysics(rawDt) {
+    if (state.hitStop > 0) {
+      state.hitStop = Math.max(0, state.hitStop - rawDt);
+      return;
+    }
+
+    // Cinematic slow-motion finish on final commit
+    let dt = rawDt;
+    if (state.status === 'finishing') {
+      dt = rawDt * 0.22;
+      state.finishTimer -= rawDt;
+      if (state.finishTimer <= 0) {
+        finishRun(true);
+        return;
+      }
+    }
+
+    const keySpeed = 680;
+    if (state.keys.left) state.paddle.targetX -= keySpeed * dt;
+    if (state.keys.right) state.paddle.targetX += keySpeed * dt;
+
+    let buffChanged = false;
+    if (state.buffs.wide > 0) {
+      state.buffs.wide = Math.max(0, state.buffs.wide - dt);
+      if (state.buffs.wide === 0) {
+        state.paddle.targetW = BASE_PADDLE_W;
+        buffChanged = true;
+      }
+    }
+    if (state.buffs.pierce > 0) {
+      state.buffs.pierce = Math.max(0, state.buffs.pierce - dt);
+      if (state.buffs.pierce === 0) buffChanged = true;
+    }
+
+    state.paddle.w += (state.paddle.targetW - state.paddle.w) * Math.min(1, dt * 14);
+    const halfW = state.paddle.w / 2;
+    state.paddle.targetX = Math.max(halfW + 18, Math.min(W - halfW - 18, state.paddle.targetX));
+
+    const prevX = state.paddle.x;
+    state.paddle.x += (state.paddle.targetX - state.paddle.x) * Math.min(1, dt * 28);
+    state.paddle.vx = (state.paddle.x - prevX) / Math.max(0.001, dt);
+    state.paddle.dip *= Math.pow(0.0005, dt);
+
+    if (state.shakeMag > 0.05) {
+      state.shakeMag *= Math.pow(0.0002, dt);
+      state.shakeX = (Math.random() - 0.5) * 2 * state.shakeMag;
+      state.shakeY = (Math.random() - 0.5) * 2 * state.shakeMag;
+    } else {
+      state.shakeMag = 0;
+      state.shakeX = 0;
+      state.shakeY = 0;
+    }
+
+    // Damped spring integration for grid cells (recoil + neighbor ripple)
+    const springK = 260;
+    const damp = Math.pow(0.0008, dt);
+    for (const cell of state.grid) {
+      if (cell.recoil > 0.01) cell.recoil *= Math.pow(0.0003, dt);
+      else cell.recoil = 0;
+
+      if (Math.abs(cell.ox) > 0.01 || Math.abs(cell.vox) > 0.01 || Math.abs(cell.oy) > 0.01 || Math.abs(cell.voy) > 0.01) {
+        cell.vox += (-springK * cell.ox) * dt;
+        cell.voy += (-springK * cell.oy) * dt;
+        cell.vox *= damp;
+        cell.voy *= damp;
+        cell.ox += cell.vox * dt;
+        cell.oy += cell.voy * dt;
+      } else {
+        cell.ox = cell.oy = cell.vox = cell.voy = 0;
+      }
+
+      if (cell.flash > 0.01) cell.flash = Math.max(0, cell.flash - dt * 5.5);
+    }
+
+    for (let i = state.rings.length - 1; i >= 0; i--) {
+      const rg = state.rings[i];
+      rg.life -= dt;
+      const t = 1 - Math.max(0, rg.life / rg.maxLife);
+      rg.r = CELL_SIZE * 0.5 + (rg.maxR - CELL_SIZE * 0.5) * (1 - Math.pow(1 - t, 3));
+      if (rg.life <= 0) state.rings.splice(i, 1);
+    }
+
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+      const p = state.particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vy += 460 * dt;
+      p.rot += p.vrot * dt;
+      p.life -= dt;
+      if (p.life <= 0) state.particles.splice(i, 1);
+    }
+
+    for (let i = state.popups.length - 1; i >= 0; i--) {
+      const pop = state.popups[i];
+      pop.y += pop.vy * dt;
+      pop.life -= dt;
+      if (pop.life <= 0) state.popups.splice(i, 1);
+    }
+
+    if (state.status !== 'playing') {
+      state.aimAngle = computeAimAngle();
+      for (const b of state.balls) {
+        if (b.docked) {
+          b.x = state.paddle.x;
+          b.y = PADDLE_Y - PADDLE_H / 2 - BALL_R - 2;
+        }
+      }
+      return;
+    }
+
+    state.elapsed += dt;
+    if (buffChanged || state.buffs.wide > 0 || state.buffs.pierce > 0) {
+      updateBuffsUI();
+    }
+
+    for (let i = state.powerups.length - 1; i >= 0; i--) {
+      const pu = state.powerups[i];
+      pu.y += pu.vy * dt;
+      if (
+        pu.y + pu.h / 2 >= PADDLE_Y - PADDLE_H / 2 &&
+        pu.y - pu.h / 2 <= PADDLE_Y + PADDLE_H / 2 &&
+        Math.abs(pu.x - state.paddle.x) <= state.paddle.w / 2 + pu.w / 2
+      ) {
+        applyPowerup(pu);
+        state.powerups.splice(i, 1);
+      } else if (pu.y > H + 30) {
+        state.powerups.splice(i, 1);
+      }
+    }
+
+    const SUBSTEPS = 4;
+    const subDt = dt / SUBSTEPS;
+    const pal = PALETTES[state.theme];
+
+    for (let bi = state.balls.length - 1; bi >= 0; bi--) {
+      const b = state.balls[bi];
+      if (b.docked) continue;
+
+      b.trail.push({ x: b.x, y: b.y });
+      if (b.trail.length > 10) b.trail.shift();
+
+      for (let s = 0; s < SUBSTEPS; s++) {
+        b.x += b.vx * subDt;
+        b.y += b.vy * subDt;
+
+        if (b.x - BALL_R < 10) {
+          b.x = 10 + BALL_R;
+          b.vx = Math.abs(b.vx);
+          audio.playWall();
+        } else if (b.x + BALL_R > W - 10) {
+          b.x = W - 10 - BALL_R;
+          b.vx = -Math.abs(b.vx);
+          audio.playWall();
+        }
+        if (b.y - BALL_R < 8) {
+          b.y = 8 + BALL_R;
+          b.vy = Math.abs(b.vy);
+          audio.playWall();
+        }
+
+        const pTop = PADDLE_Y - PADDLE_H / 2;
+        if (
+          b.vy > 0 &&
+          b.y + BALL_R >= pTop &&
+          b.y - BALL_R <= PADDLE_Y + PADDLE_H / 2 &&
+          b.x >= state.paddle.x - state.paddle.w / 2 - BALL_R &&
+          b.x <= state.paddle.x + state.paddle.w / 2 + BALL_R
+        ) {
+          const hitPos = Math.max(-1, Math.min(1, (b.x - state.paddle.x) / (state.paddle.w / 2)));
+          const bounceAngle = -Math.PI / 2 + hitPos * 1.12;
+          const speed = Math.min(620, Math.max(BASE_SPEED, Math.hypot(b.vx, b.vy) * 1.006));
+          b.vx = Math.cos(bounceAngle) * speed + state.paddle.vx * 0.08;
+          b.vy = -Math.abs(Math.sin(bounceAngle) * speed);
+          const mag = Math.hypot(b.vx, b.vy);
+          b.vx = (b.vx / mag) * speed;
+          b.vy = (b.vy / mag) * speed;
+          b.y = pTop - BALL_R - 0.5;
+
+          state.paddle.dip = 4.2;
+          state.streak = 0;
+          audio.playPaddle();
+        }
+
+        const minC = Math.max(0, Math.floor((b.x - BALL_R - GRID_LEFT) / STEP));
+        const maxC = Math.min(COLS - 1, Math.floor((b.x + BALL_R - GRID_LEFT) / STEP));
+        const minR = Math.max(0, Math.floor((b.y - BALL_R - GRID_TOP) / STEP));
+        const maxR = Math.min(ROWS - 1, Math.floor((b.y + BALL_R - GRID_TOP) / STEP));
+
+        let hitBrick = false;
+        for (let c = minC; c <= maxC && !hitBrick; c++) {
+          for (let r = minR; r <= maxR && !hitBrick; r++) {
+            const cell = state.grid[c * ROWS + r];
+            if (!cell || cell.level <= 0) continue;
+
+            const closestX = Math.max(cell.x, Math.min(b.x, cell.x + CELL_SIZE));
+            const closestY = Math.max(cell.y, Math.min(b.y, cell.y + CELL_SIZE));
+            const dx = b.x - closestX;
+            const dy = b.y - closestY;
+
+            if (dx * dx + dy * dy <= BALL_R * BALL_R) {
+              const prevLevel = cell.level;
+              const pierce = state.buffs.pierce > 0;
+
+              if (!pierce) {
+                if (Math.abs(dx) > Math.abs(dy)) b.vx = -b.vx;
+                else b.vy = -b.vy;
+              }
+
+              const dmg = pierce ? cell.level : 1;
+              cell.level = Math.max(0, cell.level - dmg);
+              cell.recoil = 3.5;
+              cell.flash = 1;
+
+              state.streak++;
+              if (state.streak > state.maxStreak) state.maxStreak = state.streak;
+
+              const color = pal.levels[prevLevel].fill;
+              audio.playBrick(cell.level, state.streak);
+
+              if (cell.level === 0) {
+                state.bricksRemaining--;
+                state.smashedCommits += cell.commits;
+                spawnParticles(cell.x, cell.y, color, prevLevel >= 3 ? 10 : 6);
+                maybeDropPowerup(cell);
+
+                if (cell.maxLevel === 4) {
+                  state.hitStop = 0.022;
+                  state.shakeMag = Math.max(state.shakeMag, 3.4);
+                  triggerNeighborRipple(cell, 1.35);
+                } else if (cell.maxLevel === 3) {
+                  state.shakeMag = Math.max(state.shakeMag, 1.8);
+                  triggerNeighborRipple(cell, 0.75);
+                } else {
+                  state.shakeMag = Math.max(state.shakeMag, 1.2);
+                }
+
+                if (state.streak > 0 && state.streak % 10 === 0) {
+                  spawnPopup(cell.x + CELL_SIZE / 2, cell.y, `${state.streak}x STREAK`, true);
+                }
+
+                if (state.bricksRemaining <= 0 && state.bricksTotal > 0) {
+                  triggerSlowMoWin(cell);
+                  return;
+                }
+              } else {
+                spawnParticles(cell.x, cell.y, color, 3);
+                state.shakeMag = Math.max(state.shakeMag, 0.9);
+              }
+
+              hitBrick = !pierce;
+            }
+          }
+        }
+      }
+
+      if (b.y - BALL_R > H + 12) {
+        state.balls.splice(bi, 1);
+      }
+    }
+
+    if (state.balls.length === 0) {
+      state.lives--;
+      state.streak = 0;
+      audio.playLoseLife();
+      state.shakeMag = 4.5;
+      updateBuffsUI();
+      if (state.lives <= 0) {
+        updateHUD();
+        finishRun(false);
+      } else {
+        state.status = 'ready';
+        spawnDockedBall();
+        launchPrompt.querySelector('span:last-child').innerHTML = 'Hover commits or click / press <strong>Space</strong> to smash';
+        launchPrompt.classList.remove('hidden');
+        canvasWrap.classList.add('show-cursor');
+      }
+    }
+
+    updateHUD();
+  }
+
+  function roundRect(c, x, y, w, h, r) {
+    c.beginPath();
+    c.moveTo(x + r, y);
+    c.arcTo(x + w, y, x + w, y + h, r);
+    c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r);
+    c.arcTo(x, y, x + w, y, r);
+    c.closePath();
+  }
+
+  function render() {
+    const pal = PALETTES[state.theme];
+    ctx.save();
+    ctx.fillStyle = pal.canvasBg;
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.translate(state.shakeX, state.shakeY);
+
+    // Month labels
+    ctx.fillStyle = pal.label;
+    ctx.font = '500 10.5px "SF Mono", "JetBrains Mono", ui-monospace, monospace';
+    ctx.textBaseline = 'alphabetic';
+    ctx.textAlign = 'left';
+    for (const mh of state.monthHeaders) {
+      ctx.fillText(mh.label, GRID_LEFT + mh.col * STEP, GRID_TOP - 12);
+    }
+
+    // Weekday labels
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    for (const [rowStr, label] of Object.entries(DAY_LABELS)) {
+      const r = Number(rowStr);
+      ctx.fillText(label, GRID_LEFT - 12, GRID_TOP + r * STEP + CELL_SIZE / 2);
+    }
+
+    // 52x7 Contribution Grid with spring neighbor offsets
+    for (const cell of state.grid) {
+      const cx = cell.x + cell.ox;
+      const cy = cell.y + cell.oy - cell.recoil;
+
+      if (cell.level === 0) {
+        ctx.fillStyle = pal.empty;
+        roundRect(ctx, cx, cell.y + cell.oy, CELL_SIZE, CELL_SIZE, 2.8);
+        ctx.fill();
+      } else {
+        const style = pal.levels[cell.level];
+        ctx.fillStyle = style.bevel;
+        roundRect(ctx, cx, cy + 1.4, CELL_SIZE, CELL_SIZE, 2.8);
+        ctx.fill();
+
+        ctx.fillStyle = style.fill;
+        roundRect(ctx, cx, cy, CELL_SIZE, CELL_SIZE, 2.8);
+        ctx.fill();
+
+        if (cell.level >= 3) {
+          ctx.fillStyle = 'rgba(255,255,255,0.16)';
+          ctx.fillRect(cx + 2, cy + 1, CELL_SIZE - 4, 1.2);
+        }
+
+        if (cell.flash > 0) {
+          ctx.fillStyle = `rgba(255,255,255,${cell.flash * 0.55})`;
+          roundRect(ctx, cx, cy, CELL_SIZE, CELL_SIZE, 2.8);
+          ctx.fill();
+        }
+      }
+
+      if (state.hoverCell === cell && state.status === 'ready') {
+        ctx.strokeStyle = pal.hoverStroke;
+        ctx.lineWidth = 1.5;
+        roundRect(ctx, cx - 0.5, cy - 0.5, CELL_SIZE + 1, CELL_SIZE + 1, 3.2);
+        ctx.stroke();
+      }
+    }
+
+    // Expanding shockwave rings on Level 3/4 breaks
+    for (const rg of state.rings) {
+      const alpha = Math.max(0, rg.life / rg.maxLife);
+      ctx.save();
+      ctx.globalAlpha = alpha * 0.55;
+      ctx.strokeStyle = rg.accent ? pal.ball : pal.ink;
+      ctx.lineWidth = rg.accent ? 1.4 : 1;
+      ctx.beginPath();
+      ctx.arc(rg.x, rg.y, rg.r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Architectural launch aim vector when docked
+    if (state.status === 'ready' && state.balls.length > 0 && state.balls[0].docked) {
+      const b = state.balls[0];
+      const len = 132;
+      const ex = b.x + Math.cos(state.aimAngle) * len;
+      const ey = b.y + Math.sin(state.aimAngle) * len;
+
+      ctx.save();
+      ctx.strokeStyle = pal.aimLine;
+      ctx.lineWidth = 1.25;
+      ctx.setLineDash([3, 5]);
+      ctx.beginPath();
+      ctx.moveTo(b.x, b.y - BALL_R - 3);
+      ctx.lineTo(ex, ey);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Minimalist target reticle tick
+      ctx.strokeStyle = pal.ball;
+      ctx.globalAlpha = 0.65;
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.arc(ex, ey, 3.2, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Precision magnetic rail
+    ctx.strokeStyle = pal.rail;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(24, PADDLE_Y);
+    ctx.lineTo(W - 24, PADDLE_Y);
+    ctx.stroke();
+
+    ctx.strokeStyle = pal.railTick;
+    [24, W - 24].forEach(tx => {
+      ctx.beginPath();
+      ctx.moveTo(tx, PADDLE_Y - 4);
+      ctx.lineTo(tx, PADDLE_Y + 4);
+      ctx.stroke();
+    });
+
+    // Power-up pills
+    for (const pu of state.powerups) {
+      ctx.save();
+      ctx.fillStyle = pal.powerBg;
+      roundRect(ctx, pu.x - pu.w / 2, pu.y - pu.h / 2, pu.w, pu.h, 6);
+      ctx.fill();
+
+      ctx.fillStyle = pal.ball;
+      ctx.beginPath();
+      ctx.arc(pu.x - pu.w / 2 + 10, pu.y, 2.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = pal.powerText;
+      ctx.font = '600 10px "SF Mono", ui-monospace, monospace';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(pu.label, pu.x - pu.w / 2 + 17, pu.y + 0.5);
+      ctx.restore();
+    }
+
+    // Tumbling square shards
+    for (const p of state.particles) {
+      const alpha = Math.max(0, p.life / p.maxLife);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.fillStyle = p.color;
+      roundRect(ctx, -p.size / 2, -p.size / 2, p.size, p.size, 1.2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Precision Paddle
+    ctx.save();
+    const tilt = Math.max(-0.045, Math.min(0.045, state.paddle.vx * 0.000045));
+    ctx.translate(state.paddle.x, PADDLE_Y + state.paddle.dip);
+    ctx.rotate(tilt);
+
+    ctx.fillStyle = pal.paddle;
+    roundRect(ctx, -state.paddle.w / 2, -PADDLE_H / 2, state.paddle.w, PADDLE_H, PADDLE_H / 2);
+    ctx.fill();
+
+    ctx.fillStyle = pal.ball;
+    roundRect(ctx, -8, -1.5, 16, 3, 1.5);
+    ctx.fill();
+    ctx.restore();
+
+    // Balls + trails
+    const isPierce = state.buffs.pierce > 0;
+    for (const b of state.balls) {
+      for (let i = 0; i < b.trail.length; i++) {
+        const pt = b.trail[i];
+        const ratio = (i + 1) / b.trail.length;
+        ctx.fillStyle = pal.ball;
+        ctx.globalAlpha = ratio * 0.24;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, BALL_R * (0.42 + ratio * 0.48), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      if (isPierce) {
+        ctx.strokeStyle = pal.pierceRing;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, BALL_R + 3, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = pal.ball;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, BALL_R, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = pal.ballCore;
+      ctx.beginPath();
+      ctx.arc(b.x - 2, b.y - 2, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Floating popups
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (const pop of state.popups) {
+      const alpha = Math.max(0, pop.life / pop.maxLife);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.font = '700 11px "SF Mono", ui-monospace, monospace';
+      ctx.fillStyle = pop.accent ? pal.ball : pal.ink;
+      ctx.fillText(pop.text, pop.x, pop.y);
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  function setupCanvas() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function pointerToLogical(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: ((clientX - rect.left) / rect.width) * W,
+      y: ((clientY - rect.top) / rect.height) * H
+    };
+  }
+
+  canvasWrap.addEventListener('pointermove', (e) => {
+    if (shareOverlay.classList.contains('visible')) return;
+    const pt = pointerToLogical(e.clientX, e.clientY);
+    state.pointerX = pt.x;
+    state.pointerY = pt.y;
+    // Only move paddle with pointer when playing or pointer is in lower half, so hovering commits feels steady
+    if (state.status === 'playing' || pt.y > GRID_TOP + ROWS * STEP + 14) {
+      state.paddle.targetX = pt.x;
+    }
+    updateHoverTooltip(pt.x, pt.y);
+  });
+
+  canvasWrap.addEventListener('pointerleave', () => {
+    hideTooltip();
+  });
+
+  canvasWrap.addEventListener('pointerdown', (e) => {
+    if (shareOverlay.classList.contains('visible')) return;
+    const pt = pointerToLogical(e.clientX, e.clientY);
+    state.pointerX = pt.x;
+    state.pointerY = pt.y;
+    if (state.status === 'playing') {
+      state.paddle.targetX = pt.x;
+    }
+    if (state.status === 'ready' || state.status === 'paused') {
+      launchBalls();
+    }
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (document.activeElement === usernameInput) {
+      if (e.key === 'Escape') usernameInput.blur();
+      return;
+    }
+
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') state.keys.left = true;
+    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') state.keys.right = true;
+
+    if (e.code === 'Space') {
+      e.preventDefault();
+      if (state.status === 'ready' || state.status === 'paused') {
+        launchBalls();
+      } else if (state.status === 'playing') {
+        state.status = 'paused';
+        canvasWrap.classList.add('show-cursor');
+        launchPrompt.querySelector('span:last-child').innerHTML = 'Paused · Press <strong>Space</strong> to resume';
+        launchPrompt.classList.remove('hidden');
+      }
+    } else if (e.key === 't' || e.key === 'T') {
+      toggleTheme();
+    } else if (e.key === 'm' || e.key === 'M') {
+      toggleSound();
+    } else if (e.key === 's' || e.key === 'S') {
+      toggleShotMode();
+    } else if (e.key === 'r' || e.key === 'R') {
+      resetRun(true);
+    } else if (e.key === 'Escape') {
+      if (document.body.classList.contains('shot-mode')) {
+        document.body.classList.remove('shot-mode');
+      } else if (shareOverlay.classList.contains('visible')) {
+        shareOverlay.classList.remove('visible');
+      }
+    }
+  });
+
+  window.addEventListener('keyup', (e) => {
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') state.keys.left = false;
+    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') state.keys.right = false;
+  });
+
+  function toggleTheme() {
+    state.theme = state.theme === 'paper' ? 'obsidian' : 'paper';
+    document.documentElement.setAttribute('data-theme', state.theme);
+    themeLabel.textContent = state.theme === 'paper' ? 'Obsidian' : 'Paper';
+    if (shareOverlay.classList.contains('visible')) drawMiniGraph(miniGraph);
+  }
+
+  function toggleSound() {
+    audio.enabled = !audio.enabled;
+    soundLabel.textContent = audio.enabled ? 'Sound On' : 'Muted';
+  }
+
+  function toggleShotMode() {
+    document.body.classList.toggle('shot-mode');
+  }
+
+  userForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    usernameInput.blur();
+    fetchGitHubGraph(usernameInput.value);
+  });
+
+  presetList.addEventListener('click', (e) => {
+    const btn = e.target.closest('.preset-pill');
+    if (!btn) return;
+    fetchGitHubGraph(btn.dataset.user);
+  });
+
+  themeBtn.addEventListener('click', toggleTheme);
+  soundBtn.addEventListener('click', toggleSound);
+  shotBtn.addEventListener('click', toggleShotMode);
+  resetBtn.addEventListener('click', () => resetRun(true));
+  playAgainBtn.addEventListener('click', () => resetRun(true));
+  closeShareBtn.addEventListener('click', () => shareOverlay.classList.remove('visible'));
+  downloadCardBtn.addEventListener('click', downloadSharePNG);
+  copyPostBtn.addEventListener('click', () => {
+    const pct = state.totalCommits > 0 ? Math.round((state.smashedCommits / state.totalCommits) * 100) : 0;
+    const rank = computeRank(pct, state.maxStreak, state.elapsed);
+    const text = `Smashed ${state.smashedCommits.toLocaleString()} commits (${pct}% · ${rank}) of @${state.username} in ${state.elapsed.toFixed(1)}s on Commit Breaker. Drop your GitHub handle to try yours.`;
+    navigator.clipboard?.writeText(text).then(() => showToast('Copied X post text'));
+  });
+
+  window.addEventListener('resize', setupCanvas);
+
+  let lastTime = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.033, (now - lastTime) / 1000);
+    lastTime = now;
+    stepPhysics(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  setupCanvas();
+  fetchGitHubGraph('torvalds');
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
